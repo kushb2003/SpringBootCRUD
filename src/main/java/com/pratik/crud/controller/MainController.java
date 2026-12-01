@@ -2,6 +2,7 @@ package com.pratik.crud.controller;
 import java.util.Optional;
 
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -11,6 +12,8 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.pratik.crud.model.User;
+import com.pratik.crud.model.UserCreateRequest;
+import com.pratik.crud.model.UserUpdateRequest;
 import com.pratik.crud.userRepository.UserRepository;
 
 @RestController
@@ -26,31 +29,31 @@ public class MainController  {
 	  }
 	
 	@PostMapping(path= "/reg", consumes = "application/json", produces = "application/json")
-	public  String addNewUser (@RequestBody User user) 
+	@PreAuthorize("hasRole('ADMIN')")
+	public  String addNewUser (@RequestBody UserCreateRequest request) 
 	{
-		User u=(User)user;
-//		u.setName(name);
-//		u.setSal(sal);
-		System.out.println(u);
+		// Always create a new entity: a client-supplied id can never select an existing record.
+		User u = new User();
+		u.setName(request.name());
+		u.setSal(request.sal());
 		userRepo.save(u);
 		
 		return "Data successfully saved in Database";
 		
 	}
 	
-	//@PutMapping(path= "/update", consumes = "application/json", produces = "application/json")
 	@PutMapping("/update")
-	public  String updateData (@RequestBody User user) 
+	@PreAuthorize("hasRole('ADMIN')")
+	public  String updateData (@RequestBody UserUpdateRequest request) 
 	{
-		Optional<User> u=userRepo.findById(user.getId());
-//		u.setName(name);
-//		u.setSal(sal);
-		System.out.println(u);
+		Optional<User> u=userRepo.findById(request.id());
 		if(u.isPresent())
 		{
-		System.out.println(u);
-		userRepo.save(user);
-		return "Data updated successfully saved in Database";
+			User existing = u.get();
+			existing.setName(request.name());
+			existing.setSal(request.sal());
+			userRepo.save(existing);
+			return "Data updated successfully saved in Database";
 		}
 		else
 		{
@@ -61,23 +64,13 @@ public class MainController  {
 	}
 
 	@DeleteMapping(path= "/delete", consumes = "application/json", produces = "application/json")
+	@PreAuthorize("hasRole('ADMIN')")
 	public  String deleteData (@RequestParam int id ) 
 	{
-		//User u=(User)userRepo.findAllById(id);
-//		u.setName(name);
-//		u.setSal(sal);
-		//System.out.println(u);
-		
-		//userRepo.save(u);
 		userRepo.deleteById(id);
 		
 		return "Data Deleted ";
 		
 	}
-	
-
-	
-	
-	
 
 }
